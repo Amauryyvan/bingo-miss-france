@@ -450,6 +450,12 @@ details .rules b{color:var(--ink)}
 .e-tick span{white-space:nowrap;display:inline-block;padding-left:100%;font-style:italic;color:var(--g1);animation:scrollx 22s linear infinite}
 .e-tick b{font-style:normal;letter-spacing:.2em;text-transform:uppercase;color:var(--rose);margin-right:1em}
 @keyframes scrollx{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.quake{animation:quake 1.8s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes quake{0%,100%{transform:translate(0,0)}10%{transform:translate(-14px,6px) rotate(-.4deg)}20%{transform:translate(12px,-8px) rotate(.4deg)}30%{transform:translate(-16px,-4px)}40%{transform:translate(14px,7px)}50%{transform:translate(-10px,-9px) rotate(-.3deg)}60%{transform:translate(12px,5px)}70%{transform:translate(-8px,-6px)}80%{transform:translate(6px,4px)}90%{transform:translate(-3px,-2px)}}
+.gl{position:absolute;pointer-events:none;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);opacity:0;animation:glit ease-in-out both}
+@keyframes glit{0%{opacity:0;transform:scale(.2) rotate(0)}25%{opacity:1;transform:scale(1) rotate(60deg)}50%{opacity:.4;transform:scale(.7) rotate(120deg)}75%{opacity:1;transform:scale(1.1) rotate(200deg)}100%{opacity:0;transform:translateY(25vh) scale(.3) rotate(300deg)}}
+.pflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:pflash .25s ease-out forwards}
+@keyframes pflash{0%{opacity:.85}100%{opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(2em)}to{opacity:1;transform:none}}
 </style>
 <header class="e-head">
@@ -1267,7 +1273,7 @@ details .rules b{color:var(--ink)}
     });
     n.style.animationDelay=revealT+"s";s.style.animationDelay=(revealT+0.6)+"s";
     fin.appendChild(k);fin.appendChild(steps);fin.appendChild(n);fin.appendChild(s);box.appendChild(fin);
-    setTimeout(function(){confetti(box,90);sfx("final")},revealT*1000+300);
+    setTimeout(function(){confetti(box,90);glitter(box,220);sfx("final")},revealT*1000+300);
   }
   $("e-top").addEventListener("click",function(e){
     var b=e.target.closest(".del");if(!b||!db)return;
@@ -1347,6 +1353,29 @@ details .rules b{color:var(--ink)}
     });
   })();
 
+  /* ---------- tremblement, paillettes et flashs ---------- */
+  function quake(){
+    var e=$("ecran");e.classList.remove("quake");void e.offsetWidth;e.classList.add("quake");
+    setTimeout(function(){e.classList.remove("quake")},1900);
+  }
+  function glitter(el,count){
+    var cols=["#fff3c2","#f1c75a","#ffffff","#ffd6e6","#e9bb4c"];
+    for(var i=0;i<count;i++){
+      var g=document.createElement("i");g.className="gl";
+      var sz=6+Math.random()*16;
+      g.style.cssText="left:"+(Math.random()*100)+"%;top:"+(Math.random()*70)+"%;width:"+sz+"px;height:"+sz+"px;background:"+cols[i%cols.length]+";animation-duration:"+(1.6+Math.random()*2.4)+"s;animation-delay:"+(Math.random()*1.8)+"s";
+      g.addEventListener("animationend",function(){if(this.parentNode)this.parentNode.removeChild(this)});
+      el.appendChild(g);
+    }
+  }
+  function paparazzi(el){
+    for(var i=0;i<7;i++){
+      var f=document.createElement("div");f.className="pflash";f.style.animationDelay=(Math.random()*2.5)+"s";
+      f.addEventListener("animationend",function(){if(this.parentNode)this.parentNode.removeChild(this)});
+      el.appendChild(f);
+    }
+  }
+
   /* ---------- sons (grand écran) ---------- */
   var AC=null,SND=false;
   function sndInit(){
@@ -1372,6 +1401,14 @@ details .rules b{color:var(--ink)}
     g.gain.linearRampToValueAtTime(.0001,t+dur);
     src.connect(bp);bp.connect(g);g.connect(AC.destination);src.start(t);src.stop(t+dur+.05);
   }
+  function siren(t,dur){
+    var o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
+    o.type="sawtooth";fl.type="lowpass";fl.frequency.value=1800;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+.05);g.gain.linearRampToValueAtTime(.0001,t+dur);
+    o.frequency.setValueAtTime(550,t);
+    for(var k=1;k<=dur*2;k++)o.frequency.linearRampToValueAtTime(k%2?900:550,t+k*.5);
+    o.connect(g);g.connect(fl);fl.connect(AC.destination);o.start(t);o.stop(t+dur+.05);
+  }
   function fanfare(t,big){
     [[523.25,0],[659.25,.16],[783.99,.32]].forEach(function(n){tone(n[0],t+n[1],.22,"sawtooth",.09,2400)});
     var ch=t+.52,dur=big?1.8:1.1;
@@ -1387,6 +1424,7 @@ details .rules b{color:var(--ink)}
       else if(kind==="f"){fanfare(t,true);applause(t+.5,4.5)}
       else if(kind==="final"){fanfare(t,true);tone(1046.5,t+2,1.6,"sawtooth",.07,2600);applause(t+.5,8)}
       else if(kind==="sad"){[[293.66,0,.4],[277.18,.45,.4],[261.63,.9,.4],[246.94,1.35,1]].forEach(function(n){tone(n[0],t+n[1],n[2],"sawtooth",.1,1100)})}
+      else if(kind==="quake"){tone(62,t,1.6,"sawtooth",.28,150);siren(t,1.6)}
       else if(kind==="pause"){tone(783.99,t,.3,"triangle",.1);tone(587.33,t+.25,.5,"triangle",.1)}
       else if(kind==="back"){tone(587.33,t,.3,"triangle",.1);tone(783.99,t+.25,.5,"triangle",.1)}
     }catch(e){}
@@ -1506,7 +1544,7 @@ details .rules b{color:var(--ink)}
     var s2=document.createElement("span");s2.className="sub";s2.style.cssText="display:block;margin-top:2vh;text-transform:none;letter-spacing:.06em;font-style:italic;color:var(--ink);font-size:clamp(16px,2vw,38px)";s2.textContent=pickOne(it.k==="f"?BANG_F:BANG_B);
     box.appendChild(big);box.appendChild(who);box.appendChild(sub);box.appendChild(s2);el.appendChild(box);
     confetti(el,46);
-    el.hidden=false;sfx(it.k);
+    el.hidden=false;sfx(it.k);sfx("quake");quake();glitter(el,it.k==="f"?240:140);paparazzi(el);
     setTimeout(next,5500);
   }
 
